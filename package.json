@@ -1,6 +1,6 @@
 {
   "name": "opencode-tinfoil",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Verified Tinfoil inference transport for OpenCode",
   "keywords": [
     "opencode",
@@ -46,12 +46,12 @@
     "prepack": "npm run clean && npm run build"
   },
   "dependencies": {
-    "@opencode/ai": "2.0.27",
+    "@opencode/ai": "2.4.5",
     "tinfoil": "1.2.1"
   },
   "peerDependencies": {
     "@opencode-ai/plugin": ">=1.18.29",
-    "@opencode/plugin": ">=2.0.27 <3",
+    "@opencode/plugin": ">=2.4.5 <3",
     "effect": "^4.0.1"
   },
   "peerDependenciesMeta": {
@@ -67,10 +67,10 @@
   },
   "devDependencies": {
     "@opencode-ai/plugin": ">=1.15.0",
-    "@opencode/ai": "2.0.27",
-    "@opencode/plugin": "2.0.27",
+    "@opencode/ai": "2.4.5",
+    "@opencode/plugin": "2.4.5",
     "@types/node": "22.19.19",
-    "effect": "4.0.1",
+    "effect": "4.1.0",
     "tsx": "4.23.1",
     "typescript": "5.6.3"
   },

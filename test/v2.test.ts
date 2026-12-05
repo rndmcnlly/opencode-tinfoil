@@ -2,6 +2,8 @@ import assert from "node:assert/strict"
 import { it } from "node:test"
 import { Effect } from "effect"
 import { HttpClientRequest } from "effect/http"
+import { Api } from "@opencode/ai/internal"
+import { OpenAICompatible } from "@opencode/ai/providers/openai-compatible"
 import { model, verifiedMiddleware } from "../src/provider.js"
 import { TinfoilV2, V2_PACKAGE } from "../src/v2.js"
 
@@ -51,6 +53,13 @@ it("refuses to construct a model with an absent or mismatched secure endpoint", 
   }), /baseURL must match/)
   const configured = model("sample", { baseURL, tinfoil: { baseURL, transport: "ehbp" } })
   assert.equal(configured.id, "sample")
+  // OpenCode 2.4 resolves a model through `api` (2.0.x called it `route`); a
+  // model without it fails to resolve. The transport must be ours, not the
+  // compatible adapter's plaintext one.
+  const plain = OpenAICompatible.model("sample", { baseURL })
+  assert.equal(typeof Api.record(configured.api).transport.execute, "function")
+  assert.notEqual(Api.record(configured.api).transport.execute, Api.record(plain.api).transport.execute)
+  assert.equal(Api.record(configured.api).protocol, Api.record(plain.api).protocol)
   assert.equal(model("sample", { baseURL, tinfoil: { transport: "ehbp" } }).id, "sample")
 })
 
