@@ -16,7 +16,7 @@ transport failure aborts the request; there is no plaintext fallback.
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["opencode-tinfoil@0.4.0"],
+  "plugins": ["opencode-tinfoil@0.4.1"],
   "providers": {
     "tinfoil": {
       "package": "opencode-tinfoil/provider",
@@ -44,7 +44,7 @@ want marked providers:
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": [{ "package": "opencode-tinfoil@0.4.0", "options": { "defaultProvider": false } }],
+  "plugins": [{ "package": "opencode-tinfoil@0.4.1", "options": { "defaultProvider": false } }],
   "providers": {
     "private-inference": {
       "package": "opencode-tinfoil/provider",
@@ -96,7 +96,7 @@ Add the plugin to create the canonical Tinfoil provider:
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["opencode-tinfoil@0.4.0"]
+  "plugin": ["opencode-tinfoil@0.4.1"]
 }
 ```
 
@@ -125,7 +125,7 @@ provider and upgrades every marked provider:
 
 ```jsonc
 {
-  "plugin": ["opencode-tinfoil@0.4.0"],
+  "plugin": ["opencode-tinfoil@0.4.1"],
   "provider": {
     "private-inference": {
       "npm": "@ai-sdk/openai-compatible",
@@ -152,7 +152,7 @@ the one surviving plugin invocation still upgrades every marked provider in
 the merged provider map.
 
 A service that supplies only marked providers can suppress the default direct
-provider with `["opencode-tinfoil@0.4.0", { "defaultProvider": false }]`. This
+provider with `["opencode-tinfoil@0.4.1", { "defaultProvider": false }]`. This
 loader control is intended for generated service configuration; ordinary users
 should need only the bare plugin entry and provider definitions.
 
@@ -201,6 +201,38 @@ npm pack --dry-run
 
 The runtime dependency on `tinfoil` is pinned exactly. Update it deliberately
 after reviewing verifier and transport changes.
+
+## Trust and verification
+
+This plugin decides whether a request is encrypted to a verified enclave, so the
+code you run is part of what you trust. Three things keep that code fixed and
+checkable:
+
+- **The version you pin is the code that runs.** On OpenCode V2 the plugin points
+  marked models at its own `provider.js` by file URL. Without that, OpenCode would
+  load `opencode-tinfoil/provider` from npm's `latest` and keep that copy,
+  whatever version you pinned. npm never lets a published version change, so
+  `opencode-tinfoil@0.4.1` is the same bytes for everyone.
+- **Releases carry Sigstore provenance.** From 0.4.1, every release is built and
+  staged by [this repository's workflow](.github/workflows/publish.yml) from a
+  version tag, and npm records which commit and workflow built it. The workflow
+  can only stage: the maintainer inspects the staged tarball and approves it
+  with two-factor authentication before it can be installed. Check an install with
+  `npm audit signatures`, or see the provenance panel on the npm page. Releases
+  before 0.4.1 were published from a laptop and carry none.
+- **It fails closed.** If attestation or encryption fails, nothing is sent.
+
+Pin an exact version in your own configuration. A remote configuration (such as
+one an `opencode auth login` service supplies) can change the version and the
+`tinfoil` settings, including `configRepo`, which names the enclave code the
+verifier expects, so it extends your trust to whoever runs that service.
+
+**Stewardship.** Adam Smith maintains this package and also operates BayLeaf,
+a service whose encrypted lane relies on it. That is a conflict of interest:
+the operator of a relay also maintains the client code meant to keep that relay
+from reading your prompts. Provenance makes each release auditable against
+public source, but it does not remove the conflict. Ownership by Tinfoil, or
+review by someone independent of BayLeaf, would be better, and is welcome.
 
 ## License
 

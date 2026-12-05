@@ -1,0 +1,31 @@
+# Stages a release on npm from a version tag, with Sigstore provenance: the npm page and
+# `npm audit signatures` then show the commit and this workflow that built the tarball.
+# Uses npm trusted publishing (OIDC), so no npm token is stored in this repository. The
+# trusted publisher may only stage: a maintainer inspects the staged tarball and approves
+# it with 2FA (`npm stage approve`) before anyone can install it.
+name: publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write # the OIDC token npm exchanges for a short-lived publish credential
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11 # trusted publishing needs npm 11.5.1 or later
+      - name: Tag matches package.json
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm run check
+      - run: npm stage publish --provenance --access public

@@ -5,7 +5,7 @@ import { HttpClientRequest } from "effect/http"
 import { Api } from "@opencode/ai/internal"
 import { OpenAICompatible } from "@opencode/ai/providers/openai-compatible"
 import { model, verifiedMiddleware } from "../src/provider.js"
-import { TinfoilV2, V2_PACKAGE } from "../src/v2.js"
+import { PINNED_PACKAGE, TinfoilV2, V2_PACKAGE } from "../src/v2.js"
 
 it("routes the native request and response through verified fetch only", async () => {
   const seen: unknown[] = []
@@ -86,7 +86,9 @@ it("upgrades marked models and removes unmarked or unsupported plaintext candida
   }
   await TinfoilV2.setup(ctx as never)
   assert.deepEqual(models.map(({ providerID, package: name }) => [providerID, name]), [
-    ["private", V2_PACKAGE], ["safe", V2_PACKAGE],
+    ["private", PINNED_PACKAGE], ["safe", PINNED_PACKAGE],
   ])
+  // The pinned install's own provider, never a bare name OpenCode would fetch as `latest`.
+  assert.match(PINNED_PACKAGE, /^file:\/\/.*\/provider\.(js|ts)$/)
   assert.equal(providers[1].provider.settings.apiKey, "secret")
 })
