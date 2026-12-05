@@ -212,7 +212,11 @@ checkable:
   marked models at its own `provider.js` by file URL. Without that, OpenCode would
   load `opencode-tinfoil/provider` from npm's `latest` and keep that copy,
   whatever version you pinned. npm never lets a published version change, so
-  `opencode-tinfoil@0.4.1` is the same bytes for everyone.
+  `opencode-tinfoil@0.4.1` is the same bytes for everyone. Its `tinfoil` SDK is
+  pinned exactly too, but some of the SDK's own dependencies (including the EHBP
+  and Sigstore verification libraries) are version ranges resolved when the
+  plugin installs, so a pin fixes what is installed then, not every transitive
+  byte.
 - **Releases carry Sigstore provenance.** From 0.4.1, every release is built and
   staged by [this repository's workflow](.github/workflows/publish.yml) from a
   version tag, and npm records which commit and workflow built it. The workflow

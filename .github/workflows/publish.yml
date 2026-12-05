@@ -23,9 +23,10 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@11 # trusted publishing needs npm 11.5.1 or later
+      - run: npm install -g npm@11.21.3 # exact; trusted publishing needs 11.5.1 or later
       - name: Tag matches package.json
         run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
-      - run: npm ci
+      # No dependency install scripts while this job can request a publishing token.
+      - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm stage publish --provenance --access public
