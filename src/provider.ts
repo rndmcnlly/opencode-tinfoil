@@ -41,7 +41,7 @@ export function verifiedMiddleware(client: SecureFetch) {
 
 // An HTTP middleware is attached to the model's API transport itself: the
 // ordinary HTTP handler is deliberately never invoked, even if attestation
-// fails. OpenCode 2.4 keeps the transport under `api` (earlier 2.0.x builds
+// fails. OpenCode 2.4.5 keeps the transport under `api` (2.4.4 and earlier
 // called it `route`); a model without `api` fails to resolve in 2.4.
 export const model = (modelID: string, settings: Settings): LanguageModel => {
   const { tinfoil, ...connection } = settings

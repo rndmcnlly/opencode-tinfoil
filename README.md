@@ -2,7 +2,7 @@
 
 `opencode-tinfoil` adds a Tinfoil-verified provider to
 [OpenCode](https://opencode.ai). The same package supports OpenCode V1
-(1.18.29 or later) and V2 (2.4.5 or later; use 0.3.x for V2 2.0.x). It sends inference requests through
+(1.18.29 or later) and V2 (2.4.5 or later; use 0.3.x for V2 2.4.4 and earlier). It sends inference requests through
 Tinfoil's
 [`SecureClient`](https://www.npmjs.com/package/tinfoil), using each OpenCode
 version's own OpenAI-compatible protocol implementation.
@@ -87,7 +87,7 @@ alongside the plugin. OpenCode supplies the shared `effect` runtime and
 `@opencode/plugin` modules. You do not need to install them separately. V2
 requires OpenCode 2.4.5 or later, with Effect 4's stable `effect/http` exports.
 OpenCode 2.4 changed how a model carries its transport (`api`, formerly
-`route`), so 0.4 does not run on V2 2.0.x hosts; 0.3.x does not run on 2.4.
+`route`) in 2.4.5, so 0.4 does not run on V2 2.4.4 or earlier; 0.3.x does not run on 2.4.5.
 
 ## OpenCode V1 (1.18.29+)
 
