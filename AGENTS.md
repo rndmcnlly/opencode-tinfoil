@@ -30,6 +30,11 @@ Tinfoil's verified inference transport.
   driven with `opencode run --server`).
 - Publish only by pushing a `v<version>` tag: `.github/workflows/publish.yml`
   stages the release with Sigstore provenance, and the maintainer inspects it
-  (`npm stage download`) and approves it with 2FA (`npm stage approve`). Never
+  (`npm stage download`) and approves it with 2FA (`npm stage approve`). Both
+  take the stage ID (a UUID), not a package spec: `npm stage list opencode-tinfoil`
+  shows it (after `npm login --auth-type=web` if the token expired). Approval
+  needs a one-time password, so from a non-interactive runner it fails with
+  EOTP; approve in the npmjs.com web console instead. Before approving, compare
+  the staged tarball's `dist/` with a clean build of the tag. Never
   `npm publish` from a laptop.
 - Do not publish, commit, or push unless explicitly requested.
