@@ -76,15 +76,32 @@ provider definition on V1 (1.18.29+) and V2.
 V2 also normalizes a V1 `plugin` entry (including its package-and-options
 tuple) and V1 `provider` definitions, so a single remote configuration can
 serve both versions. For hand-authored V2-only configuration, prefer the
-`plugins` and `providers` forms shown above. Confirm the plugin is active and
-each marked model selects `opencode-tinfoil/provider`: without an active
-plugin, a V1-style marked provider may remain on the ordinary HTTP runtime.
+`plugins` and `providers` forms shown above. Confirm the plugin is active:
+without it, a V1-style marked provider may remain on the ordinary HTTP runtime.
+With it, each marked model runs on OpenCode's OpenAI-compatible provider
+addressed to `unencrypted.opencode-tinfoil.invalid`.
 A service that uses this transport should reject plaintext inference
 independently of the client plugin.
 
-The published package installs its V2 protocol dependency (`@opencode/ai`)
-alongside the plugin. OpenCode supplies the shared `effect` runtime and
-`@opencode/plugin` modules. You do not need to install them separately. V2
+On V2 the plugin hands marked models to OpenCode's own OpenAI-compatible
+provider, addressed to an unroutable placeholder
+(`unencrypted.opencode-tinfoil.invalid`), and answers each request itself from
+a session `http.request` hook: it attests, encrypts, and returns the decrypted
+response. Only standard `Request` and `Response` objects pass between the plugin
+and OpenCode, so this works on every OpenCode build, including OpenChamber's
+built-in server, which does not share its `effect` runtime with plugins. A
+request that ever bypasses the hook fails to resolve instead of being sent in
+plaintext, and a request for a marked provider addressed anywhere else is
+refused. Calls outside a session, such as a plugin's `generate.text`, do not run
+session hooks, so they fail closed rather than reaching Tinfoil. Other plugins'
+`http.request` and `http.response` hooks in the same OpenCode see the plaintext
+request and the decrypted response, as any plugin running there could: install
+only plugins you trust.
+
+The published package also installs `@opencode/ai` for
+`opencode-tinfoil/provider`, which runs only when a config names it without the
+plugin entry: it works on Bun-compiled OpenCode only, and OpenCode then loads it
+from npm's `latest`, not your pin. V2
 requires OpenCode 2.4.5 or later, with Effect 4's stable `effect/http` exports.
 OpenCode 2.4 changed how a model carries its transport (`api`, formerly
 `route`) in 2.4.5, so 0.4 does not run on V2 2.4.4 or earlier; 0.3.x does not run on 2.4.5.
@@ -208,10 +225,10 @@ This plugin decides whether a request is encrypted to a verified enclave, so the
 code you run is part of what you trust. Three things keep that code fixed and
 checkable:
 
-- **The version you pin is the code that runs.** On OpenCode V2 the plugin points
-  marked models at its own `provider.js` by file URL. Without that, OpenCode would
-  load `opencode-tinfoil/provider` from npm's `latest` and keep that copy,
-  whatever version you pinned. npm never lets a published version change, so
+- **The version you pin is the code that runs.** On OpenCode V2 the code that
+  attests and encrypts is the plugin entry you pinned (its `http.request` hook),
+  not a separately resolved provider package, which OpenCode would load from
+  npm's `latest` whatever version you pinned. npm never lets a published version change, so
   `opencode-tinfoil@0.4.1` is the same bytes for everyone. Its `tinfoil` SDK is
   pinned exactly too, but some of the SDK's own dependencies (including the EHBP
   and Sigstore verification libraries) are version ranges resolved when the
