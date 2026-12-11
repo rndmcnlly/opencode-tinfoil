@@ -16,7 +16,7 @@ transport failure aborts the request; there is no plaintext fallback.
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["opencode-tinfoil@0.4.1"],
+  "plugins": ["opencode-tinfoil@0.4.2"],
   "providers": {
     "tinfoil": {
       "package": "opencode-tinfoil/provider",
@@ -44,7 +44,7 @@ want marked providers:
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": [{ "package": "opencode-tinfoil@0.4.1", "options": { "defaultProvider": false } }],
+  "plugins": [{ "package": "opencode-tinfoil@0.4.2", "options": { "defaultProvider": false } }],
   "providers": {
     "private-inference": {
       "package": "opencode-tinfoil/provider",
@@ -113,7 +113,7 @@ Add the plugin to create the canonical Tinfoil provider:
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["opencode-tinfoil@0.4.1"]
+  "plugin": ["opencode-tinfoil@0.4.2"]
 }
 ```
 
@@ -142,7 +142,7 @@ provider and upgrades every marked provider:
 
 ```jsonc
 {
-  "plugin": ["opencode-tinfoil@0.4.1"],
+  "plugin": ["opencode-tinfoil@0.4.2"],
   "provider": {
     "private-inference": {
       "npm": "@ai-sdk/openai-compatible",
@@ -169,7 +169,7 @@ the one surviving plugin invocation still upgrades every marked provider in
 the merged provider map.
 
 A service that supplies only marked providers can suppress the default direct
-provider with `["opencode-tinfoil@0.4.1", { "defaultProvider": false }]`. This
+provider with `["opencode-tinfoil@0.4.2", { "defaultProvider": false }]`. This
 loader control is intended for generated service configuration; ordinary users
 should need only the bare plugin entry and provider definitions.
 
@@ -229,7 +229,7 @@ checkable:
   attests and encrypts is the plugin entry you pinned (its `http.request` hook),
   not a separately resolved provider package, which OpenCode would load from
   npm's `latest` whatever version you pinned. npm never lets a published version change, so
-  `opencode-tinfoil@0.4.1` is the same bytes for everyone. Its `tinfoil` SDK is
+  `opencode-tinfoil@0.4.2` is the same bytes for everyone. Its `tinfoil` SDK is
   pinned exactly too, but some of the SDK's own dependencies (including the EHBP
   and Sigstore verification libraries) are version ranges resolved when the
   plugin installs, so a pin fixes what is installed then, not every transitive

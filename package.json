@@ -1,6 +1,6 @@
 {
   "name": "opencode-tinfoil",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Verified Tinfoil inference transport for OpenCode",
   "keywords": [
     "opencode",
