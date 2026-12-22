@@ -4,19 +4,26 @@
 [OpenCode](https://opencode.ai). The same package supports OpenCode V1
 (1.18.29 or later) and V2 (2.4.5 or later; use 0.3.x for V2 2.4.4 and earlier). It sends inference requests through
 Tinfoil's
-[`SecureClient`](https://www.npmjs.com/package/tinfoil), using each OpenCode
+[`RouterHTTPClient`](https://www.npmjs.com/package/tinfoil), using each OpenCode
 version's own OpenAI-compatible protocol implementation.
 
 The plugin performs attestation before sending an inference body and uses
 Tinfoil's encrypted HTTP body protocol (EHBP) by default. Verification or
 transport failure aborts the request; there is no plaintext fallback.
 
+**Local 0.5.0 release candidate.** The examples use a local build. Run
+`npm ci` and `npm run check` in this checkout and replace `/path/to/opencode-tinfoil`
+with its absolute path. This candidate pins `tinfoil` 2.1.0. Its supported
+Node versions are 22.23.4+, 24.22.1+ or 26.12.1+ in their respective release
+lines. Use EHBP on Bun before 1.4.0. Earlier plugin releases use the old
+attestation protocol, scheduled to retire on January 16, 2027.
+
 ## OpenCode V2
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["opencode-tinfoil@0.4.2"],
+  "plugins": ["/path/to/opencode-tinfoil"],
   "providers": {
     "tinfoil": {
       "package": "opencode-tinfoil/provider",
@@ -44,16 +51,15 @@ want marked providers:
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": [{ "package": "opencode-tinfoil@0.4.2", "options": { "defaultProvider": false } }],
+  "plugins": [{ "package": "/path/to/opencode-tinfoil", "options": { "defaultProvider": false } }],
   "providers": {
     "private-inference": {
       "package": "opencode-tinfoil/provider",
       "settings": {
-        "baseURL": "https://proxy.example/v1/",
+        "baseURL": "https://proxy.example/sealed/v1/",
         "apiKey": "{env:PRIVATE_INFERENCE_KEY}",
         "tinfoil": {
-          "baseURL": "https://proxy.example/v1/",
-          "attestationBundleURL": "https://proxy.example/attestation",
+          "proxyURL": "https://proxy.example/sealed",
           "transport": "ehbp"
         }
       },
@@ -65,7 +71,7 @@ want marked providers:
 
 The `tinfoil` settings object accepts the same `baseURL` as the provider
 settings (optional when the provider already sets it), plus
-`attestationBundleURL`, `enclaveURL`, `configRepo`,
+`proxyURL`, `attestationBundleURL`, `enclaveURL`, `configRepo`,
 `transport` (`ehbp` by default), and `userCacheSecret`. The provider runtime
 checks that the endpoints match when both are given. The `apiKey` remains
 managed by OpenCode. Explicit `package` works without relying on plugin
@@ -113,7 +119,7 @@ Add the plugin to create the canonical Tinfoil provider:
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["opencode-tinfoil@0.4.2"]
+  "plugin": ["file:///path/to/opencode-tinfoil/dist/index.js"]
 }
 ```
 
@@ -142,15 +148,15 @@ provider and upgrades every marked provider:
 
 ```jsonc
 {
-  "plugin": ["opencode-tinfoil@0.4.2"],
+  "plugin": ["file:///path/to/opencode-tinfoil/dist/index.js"],
   "provider": {
     "private-inference": {
       "npm": "@ai-sdk/openai-compatible",
       "name": "Private Inference",
       "options": {
-        "baseURL": "https://proxy.example/v1/",
+        "baseURL": "https://proxy.example/sealed/v1/",
         "tinfoil": {
-          "attestationBundleURL": "https://proxy.example/attestation",
+          "attestationBundleURL": "https://proxy.example/sealed",
           "transport": "ehbp"
         }
       },
@@ -169,20 +175,30 @@ the one surviving plugin invocation still upgrades every marked provider in
 the merged provider map.
 
 A service that supplies only marked providers can suppress the default direct
-provider with `["opencode-tinfoil@0.4.2", { "defaultProvider": false }]`. This
+provider with `["file:///path/to/opencode-tinfoil/dist/index.js", { "defaultProvider": false }]`. This
 loader control is intended for generated service configuration; ordinary users
 should need only the bare plugin entry and provider definitions.
 
 ## Reverse proxies
 
 EHBP permits a reverse proxy to authenticate, rate-limit, or relay ciphertext
-without receiving the inference body in plaintext. The provider-owned form
-above lets the proxy's configuration define both its API base URL and the
-endpoint that relays Tinfoil's attestation bundle.
+without receiving the inference body in plaintext. Headers, including the
+proxy token, remain visible. Configure the proxy's own credential in OpenCode.
+The [proxy guide](https://docs.tinfoil.sh/guides/proxy-server) specifies the
+required routes. Under the example mount `/sealed`, the client uses:
 
-The proxy must relay a genuine Tinfoil attestation bundle and support EHBP. The
-plugin does not make an ordinary OpenAI-compatible proxy confidential by
-itself.
+- `GET /sealed/router-attestation` to discover a candidate and get its document.
+- `GET /sealed/.well-known/tinfoil-attestation` to verify again or verify the
+  fallback router. The SDK verifies each nonce-bound document locally.
+- `POST /sealed/v1/chat/completions` for encrypted chat and streaming responses.
+
+`proxyURL` is the mount. A non-default `baseURL` ending in `/v1/` implies
+that mount even with legacy settings. The old `attestationBundleURL` field
+now selects the base of both relays. A separate legacy bundle endpoint must
+be replaced with a mount serving both routes. Discovery failure still uses
+the configured relay to verify the fallback. A proxy requires EHBP.
+Direct accounts use SDK discovery and send requests to the chosen verified
+router; `https://inference.tinfoil.sh/v1/` stays the logical provider URL.
 
 ## Options
 
@@ -193,14 +209,15 @@ itself.
 | `models` | for custom provider IDs | OpenCode's Tinfoil catalog | Model definitions keyed by upstream model ID |
 | `providerID` | no | `tinfoil` | OpenCode provider ID |
 | `name` | no | `Tinfoil` | Display name |
-| `baseURL` | no | Tinfoil inference API | API endpoint used by OpenCode and `SecureClient` |
-| `attestationBundleURL` | no | Tinfoil ATC | Alternate attestation-bundle endpoint |
-| `enclaveURL` | no | bundle-selected enclave | Explicit enclave endpoint |
-| `configRepo` | no | Tinfoil router repository | Repository used for code-provenance verification |
+| `baseURL` | no | Tinfoil inference API | OpenCode API endpoint ending in `/v1/` |
+| `proxyURL` | no | inferred from custom API base | EHBP proxy mount, without `/v1/` |
+| `attestationBundleURL` | no | proxy mount or SDK discovery | Legacy alias for the base of both attestation relays |
+| `enclaveURL` | no | discovered router | Explicit HTTPS origin for `EnclaveHTTPClient`, bypassing discovery |
+| `configRepo` | no | Tinfoil router repository | A custom repository requires `enclaveURL` and uses SDK `repoPin` (V2 collateral only) |
 | `transport` | no | `ehbp` | `ehbp` or direct-enclave `tls` pinning |
-| `userCacheSecret` | no | Tinfoil SDK default | Prompt-cache namespace secret |
+| `userCacheSecret` | no | Tinfoil SDK default | Router-only prompt-cache namespace secret |
 
-Provider-owned definitions put `attestationBundleURL`, `enclaveURL`,
+Provider-owned definitions put `proxyURL`, `attestationBundleURL`, `enclaveURL`,
 `configRepo`, `transport`, and `userCacheSecret` inside `options.tinfoil`.
 Their `baseURL` and optional `apiKey` remain sibling provider options so OpenCode
 can supply credentials from its auth store when `apiKey` is absent.
@@ -230,8 +247,8 @@ checkable:
   not a separately resolved provider package, which OpenCode would load from
   npm's `latest` whatever version you pinned. npm never lets a published version change, so
   `opencode-tinfoil@0.4.2` is the same bytes for everyone. Its `tinfoil` SDK is
-  pinned exactly too, but some of the SDK's own dependencies (including the EHBP
-  and Sigstore verification libraries) are version ranges resolved when the
+  pinned exactly too, but some of the SDK's own dependencies (including EHBP)
+  are version ranges resolved when the
   plugin installs, so a pin fixes what is installed then, not every transitive
   byte.
 - **Releases carry Sigstore provenance.** From 0.4.1, every release is built and

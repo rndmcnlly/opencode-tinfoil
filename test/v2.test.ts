@@ -107,6 +107,9 @@ it("hands marked models to the host's own provider, addressed to an unroutable s
   assert.match(SENTINEL_ORIGIN, /\.invalid$/)
   assert.equal(created.length, 2)
   assert.equal(providers[1].provider.settings.apiKey, "secret")
+  assert.deepEqual(models[0].settings.tinfoil, {
+    baseURL: "https://proxy.example/v1", attestationBundleURL: "https://proxy.example/attestation",
+  })
 })
 
 it("answers sentinel requests only through the verified client, and fails closed without a route", async () => {

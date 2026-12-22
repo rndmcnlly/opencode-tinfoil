@@ -102,7 +102,7 @@ describe("opencode-tinfoil", () => {
     assert.deepEqual(provider.models, options.models)
   })
 
-  it("constructs one SecureClient lazily on the first request", async () => {
+  it("constructs one verified client lazily on the first request", async () => {
     const created: TinfoilSecureClientOptions[] = []
     const requested: Array<[RequestInfo | URL, RequestInit | undefined]> = []
     const provider = await configuredProvider((secureOptions) => {

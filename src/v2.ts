@@ -1,5 +1,5 @@
 import type { Plugin } from "@opencode/plugin"
-import { SecureClient } from "tinfoil"
+import { verifiedClient } from "./transport.js"
 import type { TinfoilSecureClientOptions } from "./index.js"
 
 export const V2_PACKAGE = "opencode-tinfoil/provider"
@@ -24,8 +24,8 @@ export const HOST_PACKAGE = "@opencode/ai/providers/openai-compatible"
 // (`.invalid` is reserved, RFC 6761) instead of going out in plaintext.
 export const SENTINEL_ORIGIN = "https://unencrypted.opencode-tinfoil.invalid"
 
-type Route = { baseURL: string, key: string, client: Pick<SecureClient, "fetch"> }
-type ClientFactory = (options: TinfoilSecureClientOptions) => Pick<SecureClient, "fetch">
+type Route = { baseURL: string, key: string, client: { fetch: typeof fetch } }
+type ClientFactory = (options: TinfoilSecureClientOptions) => Route["client"]
 
 // The same checks the in-process provider (provider.ts) makes before it builds a model.
 export function secureClientOptions(settings: Record<string, unknown> | undefined): TinfoilSecureClientOptions {
@@ -34,6 +34,12 @@ export function secureClientOptions(settings: Record<string, unknown> | undefine
     throw new Error("opencode-tinfoil: missing verified transport settings")
   }
   const options = tinfoil as TinfoilSecureClientOptions
+  for (const field of ["proxyURL", "attestationBundleURL", "enclaveURL", "configRepo", "userCacheSecret"] as const) {
+    const value = options[field]
+    if (value !== undefined && (typeof value !== "string" || !value.trim())) {
+      throw new Error(`opencode-tinfoil: ${field} must be a non-empty string`)
+    }
+  }
   const baseURL = options.baseURL ?? connection.baseURL
   if (typeof connection.baseURL !== "string" || baseURL !== connection.baseURL) {
     throw new Error("opencode-tinfoil: transport and provider baseURL must match")
@@ -42,10 +48,11 @@ export function secureClientOptions(settings: Record<string, unknown> | undefine
   if (transport !== "ehbp" && transport !== "tls") {
     throw new Error("opencode-tinfoil: invalid transport")
   }
-  // Only the SecureClient's own fields, so nothing else rides along.
+  // Only transport fields, so nothing else rides along.
   return {
     baseURL,
     transport,
+    ...(options.proxyURL !== undefined ? { proxyURL: options.proxyURL } : {}),
     ...(options.attestationBundleURL !== undefined ? { attestationBundleURL: options.attestationBundleURL } : {}),
     ...(options.enclaveURL !== undefined ? { enclaveURL: options.enclaveURL } : {}),
     ...(options.configRepo !== undefined ? { configRepo: options.configRepo } : {}),
@@ -62,7 +69,7 @@ export function targetURL(requestURL: string, baseURL: string): string {
   return target.href
 }
 
-export function createTinfoilV2(createClient: ClientFactory = (options) => new SecureClient(options)): Plugin.Plugin {
+export function createTinfoilV2(createClient: ClientFactory = verifiedClient): Plugin.Plugin {
   return {
     id: "opencode-tinfoil",
     async setup(ctx) {
@@ -112,7 +119,10 @@ export function createTinfoilV2(createClient: ClientFactory = (options) => new S
             }
             editor.update(providerID, modelID, (draft) => {
               draft.package = HOST_PACKAGE
-              draft.settings = { ...draft.settings, baseURL: `${SENTINEL_ORIGIN}/` }
+              // Sessionless clients can recover the verified route from the
+              // marker even when the original marker omitted baseURL.
+              draft.settings = { ...draft.settings, baseURL: `${SENTINEL_ORIGIN}/`,
+                tinfoil: { ...(provider.settings?.tinfoil as object), baseURL: route!.baseURL } }
               // A variant's settings win over the model's: give each the sentinel too.
               for (const variant of Array.isArray(draft.variants) ? draft.variants : []) {
                 variant.settings = { ...variant.settings, baseURL: `${SENTINEL_ORIGIN}/` }

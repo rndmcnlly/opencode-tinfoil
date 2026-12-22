@@ -12,7 +12,7 @@ Tinfoil's verified inference transport.
   before release.
 - Upgraded V2 models use the host's own `HOST_PACKAGE`, addressed to
   `SENTINEL_ORIGIN` (an `.invalid` host); the `http.request` session hook in
-  `v2.ts` maps each sentinel request to the real endpoint through `SecureClient`
+  `v2.ts` maps each sentinel request to the real endpoint through `verifiedClient`
   and answers it. Never hand the host a model built with this package's own
   `@opencode/ai`: OpenChamber's built-in OpenCode (Node) gives plugins a second
   copy of `effect`, and such models fail to decode streams (bayleaf#193,
@@ -23,6 +23,9 @@ Tinfoil's verified inference transport.
   Requests for a managed provider not addressed to the sentinel are refused, and a
   provider whose client cannot be built loses its models. `ctx.generate.*` runs no
   session hooks, so it fails closed (ENOTFOUND on the sentinel); verified 2026-12-11.
+- `transport.ts` binds requests to the verified SDK client's `baseURL`. Use
+  explicit EHBP and both SDK relay helpers on a proxy mount. Keep the real
+  endpoint in `settings.tinfoil.baseURL` for verified sessionless adapters.
 - `provider.ts` (`opencode-tinfoil/provider`) remains for configs whose plugin
   entry is missing; it works only on Bun-compiled OpenCode. Verify on both
   hosts: `opencode run --standalone` (Bun) and OpenChamber's built-in server

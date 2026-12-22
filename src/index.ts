@@ -1,17 +1,16 @@
 import type { Plugin, PluginOptions } from "@opencode-ai/plugin"
-import { SecureClient } from "tinfoil"
+import { verifiedClient } from "./transport.js"
 import { TinfoilV2 } from "./v2.js"
 
 const DEFAULT_BASE_URL = "https://inference.tinfoil.sh/v1/"
 
 type ModelConfig = Record<string, unknown>
 type SecureClientLike = { fetch: typeof fetch }
-export type TinfoilSecureClientOptions = NonNullable<
-  ConstructorParameters<typeof SecureClient>[0]
->
+export type TinfoilSecureClientOptions = TinfoilTransportOptions & { baseURL: string }
 type SecureClientFactory = (options: TinfoilSecureClientOptions) => SecureClientLike
 
 export interface TinfoilTransportOptions {
+  proxyURL?: string
   attestationBundleURL?: string
   enclaveURL?: string
   configRepo?: string
@@ -77,6 +76,7 @@ function parseSecureClient(
     baseURL,
     secureClient: {
       baseURL,
+      ...(options.proxyURL !== undefined ? { proxyURL: optionalString(options.proxyURL, "proxyURL") } : {}),
       attestationBundleURL: optionalString(options.attestationBundleURL, "attestationBundleURL"),
       enclaveURL: optionalString(options.enclaveURL, "enclaveURL"),
       configRepo: optionalString(options.configRepo, "configRepo"),
@@ -139,7 +139,7 @@ function parseOptions(options: PluginOptions): ParsedOptions[] {
 }
 
 export function createTinfoilPlugin(
-  createClient: SecureClientFactory = (options) => new SecureClient(options),
+  createClient: SecureClientFactory = verifiedClient,
 ): Plugin {
   return async (_input, options = {}) => {
     const providers = parseOptions(options).map((parsed) => ({

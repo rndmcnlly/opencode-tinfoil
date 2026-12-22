@@ -3,14 +3,15 @@ import { Api } from "@opencode/ai/internal"
 import { OpenAICompatible } from "@opencode/ai/providers/openai-compatible"
 import { Effect } from "effect"
 import { HttpClientRequest, HttpClientResponse } from "effect/http"
-import { SecureClient } from "tinfoil"
+import { verifiedClient } from "./transport.js"
+import { secureClientOptions } from "./v2.js"
 import type { TinfoilSecureClientOptions } from "./index.js"
 
 type Settings = Parameters<typeof OpenAICompatible.model>[1] & {
   tinfoil?: TinfoilSecureClientOptions
 }
 
-type SecureFetch = Pick<SecureClient, "fetch">
+type SecureFetch = { fetch: typeof fetch }
 type DropFirst<T extends readonly unknown[]> = T extends readonly [unknown, ...infer Rest] ? Rest : never
 
 export function verifiedMiddleware(client: SecureFetch) {
@@ -45,18 +46,7 @@ export function verifiedMiddleware(client: SecureFetch) {
 // called it `route`); a model without `api` fails to resolve in 2.4.
 export const model = (modelID: string, settings: Settings): LanguageModel => {
   const { tinfoil, ...connection } = settings
-  if (!tinfoil || typeof tinfoil !== "object" || Array.isArray(tinfoil)) {
-    throw new Error("opencode-tinfoil: missing verified transport settings")
-  }
-  const baseURL = tinfoil.baseURL ?? connection.baseURL
-  if (typeof connection.baseURL !== "string" || baseURL !== connection.baseURL) {
-    throw new Error("opencode-tinfoil: transport and provider baseURL must match")
-  }
-  const transportMode = tinfoil.transport ?? "ehbp"
-  if (transportMode !== "ehbp" && transportMode !== "tls") {
-    throw new Error("opencode-tinfoil: invalid transport")
-  }
-  const client = new SecureClient({ ...tinfoil, baseURL, transport: transportMode })
+  const client = verifiedClient(secureClientOptions({ ...connection, tinfoil }))
   const base = OpenAICompatible.model(modelID, connection)
   const api = Api.record(base.api)
   const transport = api.transport

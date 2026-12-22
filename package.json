@@ -1,6 +1,6 @@
 {
   "name": "opencode-tinfoil",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Verified Tinfoil inference transport for OpenCode",
   "keywords": [
     "opencode",
@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@opencode/ai": "2.4.5",
-    "tinfoil": "1.2.1"
+    "tinfoil": "2.1.0"
   },
   "peerDependencies": {
     "@opencode-ai/plugin": ">=1.18.29",
@@ -75,6 +75,6 @@
     "typescript": "5.6.3"
   },
   "engines": {
-    "node": ">=20"
+    "node": "^22.23.4 || ^24.22.1 || >=26.12.1"
   }
 }
